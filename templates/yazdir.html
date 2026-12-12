@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Görev Formu {{ t.talep_no }}</title>
+<style>
+  /* Tek A5 sayfaya sığacak sıkı düzen: iki sütunlu bilgi tabloları, küçük yazı */
+  @page { size: A5 portrait; margin: 7mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #111; margin: 0; background: #eee; font-size: 10.5px; line-height: 1.35; }
+  .sayfa { width: 148mm; height: 210mm; display: flex; flex-direction: column; margin: 20px auto; background: #fff; padding: 7mm; box-shadow: 0 1px 4px rgba(0,0,0,.2); box-sizing: border-box; }
+  .ust { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #24323f; padding-bottom: 4px; margin-bottom: 6px; }
+  h1 { font-size: 15px; margin: 0; }
+  h2 { font-size: 10.5px; background: #24323f; color: #fff; padding: 3px 6px; margin: 10px 0 0; letter-spacing: .3px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  td { border: 1px solid #999; padding: 4px 5px; vertical-align: top; overflow-wrap: anywhere; }
+  td.e { width: 18%; background: #f2f3f5; font-weight: 600; }
+  .yolcular { columns: 2; column-gap: 10px; border: 1px solid #999; border-top: 0; padding: 2px 5px; margin: 0; list-style: none; }
+  .yolcular li { break-inside: avoid; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .yolcular.cok { columns: 3; font-size: 7.5px; line-height: 1.15; }
+  .yolcular.cok li { padding: 0; }
+  .imzalar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: auto; padding-top: 12px; text-align: center; }
+  .imzalar div { border-top: 1px solid #333; padding-top: 3px; margin-top: 40px; }
+  .arac-cubuk { text-align: center; margin: 20px; }
+  @media print {
+    body { background: #fff; }
+    .sayfa { margin: 0; width: auto; height: 195mm; padding: 0; box-shadow: none; }
+    .arac-cubuk { display: none; }
+    h2, td.e { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .imzalar { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="arac-cubuk">
+  <button onclick="window.print()" style="padding:10px 18px;font-size:15px">Yazdır</button>
+  <button onclick="window.close(); history.back()" style="padding:10px 18px;font-size:15px">Kapat</button>
+</div>
+<div class="sayfa">
+  <div class="ust">
+    <div><h1>ARAÇ GÖREV FORMU</h1><div>{{ t.garaj_adi }}</div></div>
+    <div style="text-align:right"><b>{{ t.talep_no }}</b><br>{{ simdi|tarih }}</div>
+  </div>
+
+  <h2>TALEP BİLGİLERİ</h2>
+  <table>
+    <tr><td class="e">Talep Eden</td><td>{{ t.talep_eden }}{% if t.birim_adi %} / {{ t.birim_adi }}{% endif %}</td>
+        <td class="e">Telefon</td><td>{{ t.iletisim_tel or '' }}</td></tr>
+    <tr><td class="e">Çıkış Yeri</td><td>{{ t.cikis_yeri }}</td><td class="e">Varış Yeri</td><td>{{ t.varis_yeri }}</td></tr>
+    <tr><td class="e">Gidiş</td><td>{{ t.gidis_zamani|tarih }}</td><td class="e">Dönüş</td><td>{{ t.donus_zamani|tarih if t.donus_zamani else '' }}</td></tr>
+    <tr><td class="e">Yolcu Sayısı</td><td>{{ t.yolcu_sayisi }}</td>
+        <td class="e">Amir Onayı</td><td>{% if t.amir_onay_zamani %}{{ t.amir_onaylayan }} / {{ t.amir_onay_zamani|tarih }}{% else %}Gerekmedi{% endif %}</td></tr>
+    <tr><td class="e">Görev Amacı</td><td colspan="3">{{ t.amac }}</td></tr>
+  </table>
+
+  <h2>GÖREVLENDİRME</h2>
+  <table>
+    <tr><td class="e">Araç</td><td><b>{{ t.plaka }}</b> — {{ t.arac_bilgi }}</td>
+        <td class="e">Şoför</td><td><b>{{ t.sofor_adi }}</b> {{ t.sofor_tel or '' }}</td></tr>
+    <tr><td class="e">Yola Çıkış</td><td>{{ t.yola_cikis|tarih if t.yola_cikis else '' }}</td>
+        <td class="e">Onaylayan</td><td>{{ t.onaylayan }} / {{ t.onay_zamani|tarih }}</td></tr>
+    <tr><td class="e">Çıkış KM</td><td>{{ t.cikis_km|sayi if t.cikis_km else '' }}</td>
+        <td class="e">Dönüş KM</td><td>{{ t.donus_km|sayi if t.donus_km else '' }}</td></tr>
+  </table>
+
+  {% set yl = yolcu_listesi(t.talep_id) %}{% if yl %}
+  <h2>DİĞER YOLCULAR ({{ yl|length }})</h2>
+  <ol class="yolcular{{ ' cok' if yl|length > 16 }}">
+    {% for y in yl %}<li>{{ loop.index }}. {{ y.ad_soyad }} <span style="color:#555">— {{ y.birim_adi }}</span></li>{% endfor %}
+  </ol>
+  {% endif %}
+
+  <div class="imzalar">
+    <div>Talep Eden</div><div>Şoför</div><div>Garaj Amiri</div>
+  </div>
+</div>
+{% if otomatik %}<script>window.addEventListener('load', () => setTimeout(() => window.print(), 300));</script>{% endif %}
+</body>
+</html>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h1>Şifre Değiştir</h1>
+<p class="alt-baslik">Yeni şifre en az 8 karakter olmalı, harf ve rakam içermeli, mevcut şifreden farklı olmalı.</p>
+{% if session.sifre_degismeli %}
+<div class="mesaj bilgi">Şifreniz yönetici tarafından atandı. Sistemi kullanmaya devam etmek için yeni şifre belirlemelisiniz.</div>
+{% endif %}
+<form class="kart" method="post" style="max-width:420px">{{ csrf_input() }}
+  <div style="margin-bottom:14px"><label>Mevcut Şifre</label><input type="password" name="eski" required></div>
+  <div style="margin-bottom:14px"><label>Yeni Şifre</label><input type="password" name="yeni" required minlength="8"></div>
+  <div style="margin-bottom:18px"><label>Yeni Şifre (Tekrar)</label><input type="password" name="tekrar" required minlength="8"></div>
+  <button class="btn">Güncelle</button>
+</form>
+{% endblock %}

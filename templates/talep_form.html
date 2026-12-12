@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h1>{{ 'Talebi Düzenle · ' ~ t.talep_no if duzenle else 'Yeni Araç Talebi' }}</h1>
+<p class="alt-baslik">Talep seçtiğiniz garaja iletilir; garaj yetkilisi şoför ve araç atayarak onaylar.</p>
+<form method="post" class="talep-duzen">{{ csrf_input() }}
+  <div class="kart">
+    <div class="form-izgara">
+      <div>
+        <label>Garaj *</label>
+        <select name="garaj_id" required>
+          <option value="">Seçiniz</option>
+          {% for gr in garajlar %}<option value="{{ gr.garaj_id }}" {{ 'selected' if t.garaj_id|string == gr.garaj_id|string }}>{{ gr.garaj_adi }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>İstenen Araç Tipi</label>
+        <select name="tip_id">
+          <option value="">Fark etmez</option>
+          {% for a in tipler %}<option value="{{ a.tip_id }}" {{ 'selected' if t.tip_id|string == a.tip_id|string }}>{{ a.tip_adi }} ({{ a.kapasite }} kişi)</option>{% endfor %}
+        </select>
+      </div>
+      <div><label>Çıkış Yeri *</label><input name="cikis_yeri" value="{{ t.cikis_yeri or '' }}" required maxlength="150"></div>
+      <div><label>Varış Yeri *</label><input name="varis_yeri" value="{{ t.varis_yeri or '' }}" required maxlength="150"></div>
+      <div><label>Gidiş Zamanı *</label><input type="datetime-local" name="gidis_zamani" value="{{ t.gidis_zamani|dt_input if t.gidis_zamani is not string else t.gidis_zamani }}" required></div>
+      <div><label>Dönüş Zamanı</label><input type="datetime-local" name="donus_zamani" value="{{ t.donus_zamani|dt_input if t.donus_zamani is not string else t.donus_zamani }}"></div>
+      <div><label>Yolcu Sayısı * <span class="kucuk">(siz dahil)</span></label><input type="number" min="1" max="80" name="yolcu_sayisi" id="yolcu_sayisi" value="{{ t.yolcu_sayisi or 1 }}" required></div>
+      <div><label>Telefonunuz *</label><input type="tel" name="iletisim_tel" value="{{ t.iletisim_tel or '' }}" required maxlength="20" placeholder="0532 123 45 67" inputmode="tel"></div>
+      <div class="tam"><label>Görev Amacı *</label><textarea name="amac" required maxlength="300">{{ t.amac or '' }}</textarea></div>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:8px">
+      <button class="btn">{{ 'Kaydet' if duzenle else 'Talebi Gönder' }}</button>
+      <a class="btn ikincil" href="{{ url_for('talep_listesi') }}">Vazgeç</a>
+    </div>
+  </div>
+
+  <aside class="kart yolcu-panel">
+    <h2>Diğer Yolcular</h2>
+    <p class="kucuk" id="yolcu_bilgi">Sizin dışınızdaki yolcuların adı soyadı ve çalıştığı birim.</p>
+    <div id="yolcu_satirlar">
+      {% for y in yolcular %}
+      <div class="yolcu-satir">
+        <span class="yolcu-no">{{ loop.index }}</span>
+        <input name="yolcu_ad" value="{{ y.ad_soyad }}" maxlength="80" placeholder="Ad Soyad" required>
+        <select name="yolcu_birim" required>
+          <option value="">Birim seçiniz</option>
+          {% for b in birimler %}<option value="{{ b.birim_id }}" {{ 'selected' if y.birim_id|string == b.birim_id|string }}>{{ b.birim_adi }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+    </div>
+  </aside>
+</form>
+
+<template id="yolcu_sablon">
+  <div class="yolcu-satir">
+    <span class="yolcu-no"></span>
+    <input name="yolcu_ad" maxlength="80" placeholder="Ad Soyad" required>
+    <select name="yolcu_birim" required>
+      <option value="">Birim seçiniz</option>
+      {% for b in birimler %}<option value="{{ b.birim_id }}">{{ b.birim_adi }}</option>{% endfor %}
+    </select>
+  </div>
+</template>
+
+<script>
+(function () {
+  const sayi = document.getElementById("yolcu_sayisi");
+  const kutu = document.getElementById("yolcu_satirlar");
+  const sablon = document.getElementById("yolcu_sablon");
+  const bilgi = document.getElementById("yolcu_bilgi");
+  const panel = kutu.closest(".yolcu-panel");
+  function guncelle() {
+    const n = Math.min(Math.max(parseInt(sayi.value, 10) || 1, 1), 80) - 1;
+    while (kutu.children.length < n) kutu.appendChild(sablon.content.cloneNode(true));
+    while (kutu.children.length > n) kutu.lastElementChild.remove();
+    [...kutu.children].forEach((s, i) => s.querySelector(".yolcu-no").textContent = i + 1);
+    panel.classList.toggle("bos", n === 0);
+    bilgi.textContent = n === 0
+      ? "Tek yolcu (yalnızca siz). Yolcu sayısını artırırsanız diğer kişilerin bilgileri burada istenir."
+      : `Sizin dışınızdaki ${n} yolcunun adı soyadı ve çalıştığı birim.`;
+  }
+  sayi.addEventListener("input", guncelle);
+  guncelle();
+})();
+</script>
+{% endblock %}

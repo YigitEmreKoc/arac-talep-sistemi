@@ -1,0 +1,12 @@
+{% if sayfa and sayfa.sayfa_sayisi > 1 %}
+<nav class="sayfalama">
+  <span class="kucuk">{{ sayfa.bas }}–{{ sayfa.bit }} / {{ sayfa.toplam }} kayıt</span>
+  {% if sayfa.sayfa > 1 %}<a class="btn ikincil kucuk" href="{{ sayfa_url(sayfa.sayfa - 1) }}">‹ Önceki</a>{% endif %}
+  {% for n in range(1, sayfa.sayfa_sayisi + 1) %}
+    {% if n == 1 or n == sayfa.sayfa_sayisi or (n - sayfa.sayfa)|abs <= 2 %}
+      <a class="btn kucuk {{ '' if n == sayfa.sayfa else 'ikincil' }}" href="{{ sayfa_url(n) }}">{{ n }}</a>
+    {% elif (n - sayfa.sayfa)|abs == 3 %}<span class="kucuk">…</span>{% endif %}
+  {% endfor %}
+  {% if sayfa.sayfa < sayfa.sayfa_sayisi %}<a class="btn ikincil kucuk" href="{{ sayfa_url(sayfa.sayfa + 1) }}">Sonraki ›</a>{% endif %}
+</nav>
+{% endif %}

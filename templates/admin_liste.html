@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="baslik-satir">
+  <div><h1>{{ v.baslik }}</h1><p class="alt-baslik" style="margin:0">{{ sayfa.toplam }} kayıt</p></div>
+  <div class="satir-islem">
+    <form class="arama"><input name="q" value="{{ q }}" placeholder="Ara..."><button class="btn ikincil">Ara</button></form>
+    <a class="btn amber" href="{{ url_for('admin_form', ad=ad) }}">+ Yeni Kayıt</a>
+  </div>
+</div>
+<div class="tablo-kap">
+<table>
+  <tr>{% for k, e in v.kolonlar %}<th>{{ e }}</th>{% endfor %}<th style="width:150px"></th></tr>
+  {% for r in kayitlar %}
+  <tr>
+    {% for k, e in v.kolonlar %}
+      <td>
+        {% set d = r[k] %}
+        {% if k == 'durum' %}<span class="durum {{ d }}">{{ d|durum_adi }}</span>
+        {% elif d is sameas true %}Evet{% elif d is sameas false %}Hayır
+        {% elif k in ('son_giris', 'tarih') %}{{ d|tarih }}
+        {% elif k == 'kilitli' %}{% if d %}<span class="durum IPTAL">Kilitli · {{ d|tarih }}</span>{% else %}—{% endif %}
+        {% elif k == 'tutar' %}{{ d|para }}
+        {% elif k == 'tur' %}{{ MASRAF_TURLERI.get(d, d) }}
+        {% else %}{{ d if d is not none else '—' }}{% endif %}
+      </td>
+    {% endfor %}
+    <td class="satir-islem">
+      <a class="btn ikincil kucuk" href="{{ url_for('admin_form', ad=ad, kid=r[v.pk]) }}">Düzenle</a>
+      {% if ad == 'kullanici' %}
+      <form method="post" action="{{ url_for('sifre_sifirla', kid=r[v.pk]) }}"
+            onsubmit="return confirm('{{ r.kullanici_adi }} için geçici şifre üretilsin mi? Kullanıcı ilk girişte değiştirmek zorunda kalır.')">{{ csrf_input() }}
+        <button class="btn amber kucuk">Şifre sıfırla</button></form>
+      {% endif %}
+      <form method="post" action="{{ url_for('admin_sil', ad=ad, kid=r[v.pk]) }}" onsubmit="return confirm('Kayıt silinsin mi?')">{{ csrf_input() }}
+        <button class="btn kirmizi kucuk">Sil</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="{{ v.kolonlar|length + 1 }}" class="bos">Kayıt bulunamadı.</td></tr>{% endfor %}
+</table>
+</div>
+{% include "_sayfa.html" %}
+{% endblock %}

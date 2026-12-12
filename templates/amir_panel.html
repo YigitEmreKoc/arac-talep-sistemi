@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="baslik-satir">
+  <div>
+    <h1>Birim Talepleri · {{ birim_adi }}</h1>
+    <p class="alt-baslik" style="margin:0">Biriminizdeki personelin araç taleplerini garaja gitmeden önce onaylayın veya reddedin.</p>
+  </div>
+</div>
+
+<div class="istatistik">
+  <div class="ist vurgu"><div class="d">{{ sayilar.get('AMIR_BEKLIYOR', 0) }}</div><div class="e">Onayınızı bekleyen</div></div>
+  <div class="ist"><div class="d">{{ sayilar.get('BEKLIYOR', 0) }}</div><div class="e">Garajda bekleyen</div></div>
+  <div class="ist"><div class="d">{{ sayilar.get('ONAYLANDI', 0) + sayilar.get('KAPATILDI', 0) }}</div><div class="e">Araç atanan</div></div>
+  <div class="ist"><div class="d">{{ sayilar.get('IPTAL', 0) }}</div><div class="e">İptal / red</div></div>
+</div>
+
+<nav class="sekmeler">
+  <a href="?durum=" class="{{ 'aktif' if not f.durum }}">Tümü <span class="sayi">{{ sayilar.values()|sum }}</span></a>
+  {% for k, ad in DURUMLAR.items() %}
+    <a href="?durum={{ k }}" class="{{ 'aktif' if f.durum == k }}">{{ ad }} <span class="sayi">{{ sayilar.get(k, 0) }}</span></a>
+  {% endfor %}
+</nav>
+
+{% include "_filtre.html" %}
+
+<div class="tablo-kap">
+<table>
+  <tr><th>Talep No</th><th>Talep Eden</th><th>Garaj</th><th>Güzergâh</th><th>Gidiş</th><th>Yolcu</th><th>Durum</th><th>İşlem</th></tr>
+  {% for t in talepler %}
+  <tr>
+    <td><a href="{{ url_for('talep_detay', talep_id=t.talep_id) }}"><b>{{ t.talep_no }}</b></a><div class="kucuk">{{ t.olusturma|tarih }}</div></td>
+    <td>{{ t.talep_eden }}<div class="kucuk">{{ t.birim_adi or '' }}</div></td>
+    <td>{{ t.garaj_adi }}</td>
+    <td>{{ t.cikis_yeri }} → {{ t.varis_yeri }}<div class="kucuk">{{ t.amac }}</div></td>
+    <td>{{ t.gidis_zamani|tarih }}</td>
+    <td>{{ t.yolcu_sayisi }}</td>
+    <td><span class="durum {{ t.durum }}">{{ t.durum|durum_adi }}</span></td>
+    <td class="satir-islem">
+      {% if t.durum == 'AMIR_BEKLIYOR' and session.rol == 'AMIR' %}
+        <form method="post" action="{{ url_for('amir_karar', talep_id=t.talep_id) }}">{{ csrf_input() }}
+          <input type="hidden" name="karar" value="onay"><button class="btn yesil kucuk">Onayla</button>
+        </form>
+        <form method="post" action="{{ url_for('amir_karar', talep_id=t.talep_id) }}"
+              onsubmit="this.neden.value = prompt('Red nedeni:') || ''; return this.neden.value !== '';">{{ csrf_input() }}
+          <input type="hidden" name="karar" value="red"><input type="hidden" name="neden">
+          <button class="btn kirmizi kucuk">Reddet</button>
+        </form>
+      {% else %}
+        <a class="btn ikincil kucuk" href="{{ url_for('talep_detay', talep_id=t.talep_id) }}">Detay</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="bos">Bu listede talep yok.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

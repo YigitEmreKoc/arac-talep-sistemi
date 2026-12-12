@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% macro fis_satiri(r, no) %}
+<div class="fis">
+  <div class="fis-baslik"><b>Fiş <span class="fis-no">{{ no }}</span></b>
+    <button type="button" class="btn ikincil kucuk fis-sil" onclick="fisSil(this)">Kaldır</button></div>
+  <div class="fis-izgara">
+    <div><label>Yakıt türü</label>
+      <select name="yakit_turu" onchange="birimGuncelle(this)">
+        {% for k, ad in YAKIT_TURLERI.items() %}
+        <option value="{{ k }}" {{ 'selected' if (r.yakit_turu or arac_yakit) == k }}>{{ ad }}{{ ' (aracın yakıtı)' if k == arac_yakit }}</option>
+        {% endfor %}
+      </select></div>
+    <div><label>Miktar (<span class="birim">{{ 'kWh' if (r.yakit_turu or arac_yakit) == 'ELEKTRIK' else 'litre' }}</span>)</label>
+      <input name="miktar" inputmode="decimal" value="{{ r.miktar }}" placeholder="Ör. 35,40"></div>
+    <div><label>Fatura / fiş no</label>
+      <input name="fatura_no" maxlength="30" value="{{ r.fatura_no }}" placeholder="Ör. A-2026-004512"></div>
+  </div>
+</div>
+{% endmacro %}
+
+{% block icerik %}
+<h1>{{ 'Görevi Kapat' if kapatma else 'Yakıt Fişi Ekle' }} · {{ t.talep_no }}</h1>
+<p class="alt-baslik">{{ t.cikis_yeri }} → {{ t.varis_yeri }} · {{ t.gidis_zamani|tarih }}</p>
+
+<form method="post" class="kart" id="kapat-form">{{ csrf_input() }}
+  <dl class="bilgi-liste">
+    <dt>Araç</dt><dd>{{ t.plaka }} · {{ t.arac_bilgi }}{% if arac_yakit %} · <b>{{ YAKIT_TURLERI[arac_yakit] }}</b>{% endif %}</dd>
+    <dt>Şoför</dt><dd>{{ t.sofor_adi }}</dd>
+    <dt>Çıkış KM</dt><dd>{{ t.cikis_km|sayi if t.cikis_km else '—' }}</dd>
+    {% if not kapatma and t.donus_km %}<dt>Dönüş KM</dt><dd>{{ t.donus_km|sayi }}</dd>{% endif %}
+  </dl>
+
+  {% if kapatma %}
+  <div class="form-izgara" style="margin-top:18px">
+    <div><label>Dönüş KM</label>
+      <input type="number" name="donus_km" min="{{ t.cikis_km or 0 }}" required value="{{ f.donus_km or '' }}" placeholder="Araç göstergesindeki KM"></div>
+  </div>
+  <div class="soru">
+    <label>Görev sırasında yakıt alındı mı / şarj edildi mi?</label>
+    <div class="secenek">
+      <label><input type="radio" name="yakit_alindi" value="hayir" required {{ 'checked' if f.yakit_alindi == 'hayir' }} onchange="yakitGoster()"> Hayır, alınmadı</label>
+      <label><input type="radio" name="yakit_alindi" value="evet" {{ 'checked' if f.yakit_alindi == 'evet' }} onchange="yakitGoster()"> Evet, alındı</label>
+    </div>
+  </div>
+  {% endif %}
+
+  <div id="yakit-bolum" {% if kapatma and f.yakit_alindi != 'evet' %}hidden{% endif %}>
+    <h2 style="margin-top:20px">Yakıt fişleri</h2>
+    <p class="kucuk" style="margin-top:-6px">Her fiş için yakıt türünü, miktarı ve fiş numarasını girin.</p>
+    <div id="fisler">
+      {% for r in (fisler or [{}]) %}{{ fis_satiri(r, loop.index) }}{% endfor %}
+    </div>
+    <button type="button" class="btn ikincil kucuk" onclick="fisEkle()">Bir fiş daha ekle</button>
+  </div>
+
+  <div style="margin-top:20px; display:flex; gap:8px">
+    <button class="btn">{{ 'Görevi kapat' if kapatma else 'Fişleri kaydet' }}</button>
+    <a class="btn ikincil" href="{{ url_for(geri, talep_id=t.talep_id) if geri == 'talep_detay' else url_for(geri) }}">Vazgeç</a>
+  </div>
+</form>
+
+<template id="fis-sablon">{{ fis_satiri({}, 0) }}</template>
+<script>
+function yakitGoster() {
+  var evet = document.querySelector('input[name=yakit_alindi][value=evet]');
+  document.getElementById('yakit-bolum').hidden = !(evet && evet.checked);
+}
+function numaralandir() {
+  var fisler = document.querySelectorAll('#fisler .fis');
+  fisler.forEach(function (f, i) {
+    f.querySelector('.fis-no').textContent = i + 1;
+    f.querySelector('.fis-sil').hidden = fisler.length === 1;
+  });
+}
+function fisEkle() {
+  document.getElementById('fisler').appendChild(document.getElementById('fis-sablon').content.cloneNode(true));
+  numaralandir();
+}
+function fisSil(b) { b.closest('.fis').remove(); numaralandir(); }
+function birimGuncelle(sel) {
+  sel.closest('.fis').querySelectorAll('.birim').forEach(function (s) { s.textContent = sel.value === 'ELEKTRIK' ? 'kWh' : 'litre'; });
+}
+document.getElementById('kapat-form').addEventListener('submit', function () {
+  // Gizli bölümdeki alanlar gönderilmesin (Hayır seçildiyse)
+  var bolum = document.getElementById('yakit-bolum');
+  bolum.querySelectorAll('input, select').forEach(function (i) { i.disabled = bolum.hidden; });
+});
+numaralandir();
+</script>
+{% endblock %}

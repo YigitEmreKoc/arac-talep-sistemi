@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="baslik-satir">
+  <div>
+    <h1>Taleplerim</h1>
+    <p class="alt-baslik" style="margin:0">Gönderdiğiniz araç talepleri ve durumları</p>
+  </div>
+  <a class="btn amber" href="{{ url_for('talep_yeni') }}">+ Yeni Araç Talebi</a>
+</div>
+
+<nav class="sekmeler">
+  <a href="?durum=" class="{{ 'aktif' if not durum }}">Tümü <span class="sayi">{{ sayilar.values()|sum }}</span></a>
+  {% for k, ad in DURUMLAR.items() %}
+    <a href="?durum={{ k }}" class="{{ 'aktif' if durum == k }}">{{ ad }} <span class="sayi">{{ sayilar.get(k, 0) }}</span></a>
+  {% endfor %}
+</nav>
+
+{% include "_filtre.html" %}
+
+<div class="tablo-kap">
+<table>
+  <tr><th>Talep No</th><th>Garaj</th><th>Güzergâh</th><th>Gidiş</th><th>Yolcu</th><th>Araç / Şoför</th><th>Durum</th><th></th></tr>
+  {% for t in talepler %}
+  <tr>
+    <td><a href="{{ url_for('talep_detay', talep_id=t.talep_id) }}"><b>{{ t.talep_no }}</b></a><div class="kucuk">{{ t.olusturma|tarih }}</div></td>
+    <td>{{ t.garaj_adi }}</td>
+    <td>{{ t.cikis_yeri }} → {{ t.varis_yeri }}<div class="kucuk">{{ t.amac }}</div></td>
+    <td>{{ t.gidis_zamani|tarih }}</td>
+    <td>{{ t.yolcu_sayisi }}</td>
+    <td>{% if t.plaka %}{{ t.plaka }}<div class="kucuk">{{ t.sofor_adi }}</div>{% else %}—{% endif %}</td>
+    <td><span class="durum {{ t.durum }}">{{ t.durum|durum_adi }}</span></td>
+    <td class="satir-islem">
+      {% if duzenlenebilir(t) %}
+        <a class="btn ikincil kucuk" href="{{ url_for('talep_duzenle', talep_id=t.talep_id) }}">Düzenle</a>
+      {% endif %}
+      {% if t.durum in ('AMIR_BEKLIYOR', 'BEKLIYOR') %}
+        <form method="post" action="{{ url_for('talep_iptal', talep_id=t.talep_id) }}"
+              onsubmit="this.neden.value = prompt('İptal nedeni:') || ''; return this.neden.value !== '';">{{ csrf_input() }}
+          <input type="hidden" name="neden"><button class="btn kirmizi kucuk">İptal</button>
+        </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="bos">Kayıt bulunamadı.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

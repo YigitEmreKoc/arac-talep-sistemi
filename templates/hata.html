@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="kart" style="text-align:center;padding:60px">
+  <h1 style="font-size:48px">{{ kod }}</h1>
+  <p>{{ mesaj }}</p>
+  <a class="btn" href="{{ url_for('ana_sayfa') }}">Ana Sayfa</a>
+</div>
+{% endblock %}

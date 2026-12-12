@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="baslik-satir">
+  <div>
+    <h1>{{ ozet.garaj_adi }} · Şoför Yönlendirme</h1>
+    <p class="alt-baslik" style="margin:0">Gelen talepleri onaylayın, şoför ve araç atayın, görev formunu yazdırın.</p>
+  </div>
+  {% if session.rol == 'ADMIN' %}
+  <form>
+    <select name="garaj" onchange="this.form.submit()">
+      {% for gr in garajlar %}<option value="{{ gr.garaj_id }}" {{ 'selected' if gr.garaj_id == gid }}>{{ gr.garaj_adi }}</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+</div>
+
+<div class="istatistik">
+  <div class="ist"><div class="d">{{ ozet.bekleyen }}</div><div class="e">Bekleyen talep</div></div>
+  <div class="ist"><div class="d">{{ ozet.onaylanan }}</div><div class="e">Görevde (onaylı)</div></div>
+  <div class="ist"><div class="d">{{ ozet.musait_arac }}</div><div class="e">Müsait araç</div></div>
+  <div class="ist"><div class="d">{{ ozet.musait_sofor }}</div><div class="e">Müsait şoför</div></div>
+</div>
+
+<nav class="sekmeler">
+  {% set sayilar = {'BEKLIYOR': ozet.bekleyen, 'ONAYLANDI': ozet.onaylanan, 'KAPATILDI': ozet.kapatilan, 'IPTAL': ozet.iptal} %}
+  {% for k, ad in GARAJ_DURUMLAR.items() %}
+    <a href="?durum={{ k }}" class="{{ 'aktif' if durum == k }}">{{ ad }} <span class="sayi">{{ sayilar[k] }}</span></a>
+  {% endfor %}
+</nav>
+
+{% set csv_gf = gid %}{% include "_filtre.html" %}
+
+<div class="tablo-kap" style="margin-bottom:24px">
+<table>
+  <tr><th>Talep No</th><th>Talep Eden</th><th>Güzergâh</th><th>Gidiş</th><th>Yolcu</th><th>Araç / Şoför</th><th>İşlem</th></tr>
+  {% for t in talepler %}
+  <tr>
+    <td><a href="{{ url_for('talep_detay', talep_id=t.talep_id) }}"><b>{{ t.talep_no }}</b></a><div class="kucuk">{{ t.olusturma|tarih }}</div>{% if t.rutin_id %}<span class="islem">Rutin</span>{% endif %}</td>
+    <td>{{ t.talep_eden }}<div class="kucuk">{{ t.birim_adi or '' }}</div></td>
+    <td>{{ t.cikis_yeri }} → {{ t.varis_yeri }}<div class="kucuk">{{ t.amac }}{% if t.istenen_tip %} · İstenen: {{ t.istenen_tip }}{% endif %}</div></td>
+    <td>{{ t.gidis_zamani|tarih }}{% if t.amir_onaylayan %}<div class="kucuk">Amir onayı: {{ t.amir_onaylayan }}</div>{% endif %}</td>
+    <td>{{ t.yolcu_sayisi }}</td>
+    <td>{% if t.plaka %}{{ t.plaka }}<div class="kucuk">{{ t.sofor_adi }}</div>
+          {% if t.durum == 'ONAYLANDI' %}{% if t.yola_cikis %}<span class="durum YOLDA">Yolda · {{ t.yola_cikis|tarih }}</span>
+          {% else %}<span class="kucuk">Henüz yola çıkmadı</span>{% endif %}{% endif %}
+        {% else %}—{% endif %}
+        {% if t.iptal_nedeni %}<div class="kucuk">İptal: {{ t.iptal_nedeni }}</div>{% endif %}</td>
+    <td class="satir-islem">
+      {% if t.durum == 'BEKLIYOR' %}
+        <a class="btn yesil kucuk" href="{{ url_for('talep_onay', talep_id=t.talep_id) }}">Onayla</a>
+        <form method="post" action="{{ url_for('talep_iptal', talep_id=t.talep_id) }}"
+              onsubmit="this.neden.value = prompt('Red / iptal nedeni:') || ''; return this.neden.value !== '';">{{ csrf_input() }}
+          <input type="hidden" name="neden"><button class="btn kirmizi kucuk">Reddet</button>
+        </form>
+      {% elif t.durum == 'ONAYLANDI' %}
+        <a class="btn ikincil kucuk" target="_blank" href="{{ url_for('yazdir', talep_id=t.talep_id) }}">Yazdır</a>
+        <a class="btn kucuk" href="{{ url_for('talep_kapat', talep_id=t.talep_id) }}">Kapat</a>
+        <form method="post" action="{{ url_for('talep_iptal', talep_id=t.talep_id) }}"
+              onsubmit="this.neden.value = prompt('İptal nedeni:') || ''; return this.neden.value !== '';">{{ csrf_input() }}
+          <input type="hidden" name="neden"><button class="btn kirmizi kucuk">İptal</button>
+        </form>
+      {% else %}
+        <a class="btn ikincil kucuk" href="{{ url_for('talep_detay', talep_id=t.talep_id) }}">Detay</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="bos">Bu listede talep yok.</td></tr>
+  {% endfor %}
+</table>
+</div>
+
+{% endblock %}

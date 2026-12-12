@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h1>{{ v.baslik }} · {{ 'Düzenle' if kid else 'Yeni Kayıt' }}</h1>
+<p class="alt-baslik">* işaretli alanlar zorunludur.</p>
+<form class="kart" method="post" autocomplete="off">{{ csrf_input() }}
+  <div class="form-izgara">
+  {% for kolon, etiket, tip, sec, zorunlu in v.alanlar %}
+    {% set d = kayit.get(kolon) %}
+    <div>
+      <label>{{ etiket }}{{ ' *' if zorunlu }}</label>
+      {% if tip == 'select' %}
+        <select name="{{ kolon }}" {{ 'required' if zorunlu }}>
+          <option value="">—</option>
+          {% for o in secenekler[kolon] %}<option value="{{ o.id }}" {{ 'selected' if d is not none and d|string == o.id|string }}>{{ o.ad }}</option>{% endfor %}
+        </select>
+      {% elif tip.startswith('enum') %}
+        <select name="{{ kolon }}" {{ 'required' if zorunlu }}>
+          {% if not zorunlu %}<option value="">—</option>{% endif %}
+          {% for o in sec %}<option {{ 'selected' if d == o }}>{{ o }}</option>{% endfor %}
+        </select>
+      {% elif tip == 'decimal' %}
+        <input type="number" step="0.01" min="0" name="{{ kolon }}" value="{{ d if d is not none else '' }}" {{ 'required' if zorunlu }}>
+      {% elif tip == 'checkbox' %}
+        <input type="checkbox" name="{{ kolon }}" {{ 'checked' if d }}>
+      {% elif tip == 'password' %}
+        <input type="password" name="{{ kolon }}" {{ 'required' if not kid }} minlength="6" autocomplete="new-password">
+      {% else %}
+        <input type="{{ tip }}" name="{{ kolon }}" value="{{ d if d is not none else '' }}" {{ 'required' if zorunlu }}>
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <div style="margin-top:18px;display:flex;gap:8px">
+    <button class="btn">Kaydet</button>
+    <a class="btn ikincil" href="{{ url_for('admin_liste', ad=ad) }}">Vazgeç</a>
+  </div>
+</form>
+{% endblock %}

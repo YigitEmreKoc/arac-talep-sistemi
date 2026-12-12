@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="baslik-satir">
+  <div>
+    <h1>Denetim Kaydı</h1>
+    <p class="alt-baslik" style="margin:0">Tanım tablolarındaki her ekleme, güncelleme ve silme işlemi <code>trg_fn_denetim</code> trigger'ı ile otomatik kaydedilir.</p>
+  </div>
+</div>
+<form class="filtre">
+  <div><label>Tablo</label>
+    <select name="tablo"><option value="">Tümü</option>
+      {% for t in tablolar %}<option {{ 'selected' if f.tablo == t }}>{{ t }}</option>{% endfor %}</select></div>
+  <div><label>İşlem</label>
+    <select name="islem"><option value="">Tümü</option>
+      {% for i in ('INSERT', 'UPDATE', 'DELETE') %}<option {{ 'selected' if f.islem == i }}>{{ i }}</option>{% endfor %}</select></div>
+  <div class="genis"><label>Arama</label><input name="q" value="{{ f.q }}" placeholder="Kullanıcı adı veya kayıt içeriği..."></div>
+  <div class="filtre-btn"><button class="btn ikincil">Ara</button><a class="btn ikincil" href="?">Temizle</a></div>
+</form>
+<div class="tablo-kap">
+<table>
+  <tr><th>Zaman</th><th>Kullanıcı</th><th>Tablo</th><th>İşlem</th><th>Kayıt</th><th>Değişiklik</th></tr>
+  {% for d in kayitlar %}
+  <tr>
+    <td style="white-space:nowrap">{{ d.zaman|tarih }}</td>
+    <td>{{ d.kullanici_adi or 'sistem' }}</td>
+    <td>{{ d.tablo }}</td>
+    <td><span class="islem {{ d.islem }}">{{ d.islem }}</span></td>
+    <td>#{{ d.kayit_id }}</td>
+    <td class="degisim">
+      {% if d.islem == 'UPDATE' %}
+        {% for k, e, y in d.degisim %}<div><b>{{ k }}</b>: <s>{{ e if e is not none else '—' }}</s> → {{ y if y is not none else '—' }}</div>{% endfor %}
+      {% else %}<span class="kucuk">{{ d.ozet }}</span>{% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="bos">Kayıt yok.</td></tr>{% endfor %}
+</table>
+</div>
+{% include "_sayfa.html" %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h1>Admin Paneli</h1>
+<p class="alt-baslik">Tüm garajların talep durumu ve sistem kayıtları</p>
+
+<div class="istatistik">
+  <div class="ist"><div class="d">{{ sayac.talep }}</div><div class="e">Toplam talep</div></div>
+  <div class="ist"><div class="d">{{ sayac.kullanici }}</div><div class="e"><a href="{{ url_for('admin_liste', ad='kullanici') }}">Kullanıcı</a></div></div>
+  <div class="ist"><div class="d">{{ sayac.arac }}</div><div class="e"><a href="{{ url_for('admin_liste', ad='arac') }}">Araç</a></div></div>
+  <div class="ist"><div class="d">{{ sayac.sofor }}</div><div class="e"><a href="{{ url_for('admin_liste', ad='sofor') }}">Şoför</a></div></div>
+  <div class="ist"><div class="d">{{ sayac.amir_bekleyen }}</div><div class="e"><a href="{{ url_for('amir_panel') }}">Amir onayı bekleyen</a></div></div>
+  <div class="ist"><div class="d">{{ sayac.bakimda }}</div><div class="e"><a href="{{ url_for('admin_liste', ad='bakim') }}">Bakımdaki araç</a></div></div>
+</div>
+
+<div class="kart">
+  <h2>Garaj Özeti <span class="kucuk">(fn_garaj_ozet fonksiyonu)</span></h2>
+  <table>
+    <tr><th>Garaj</th><th>Gelen</th><th>Onaylanan</th><th>Kapatılan</th><th>İptal</th><th>Müsait Araç</th><th>Müsait Şoför</th><th></th></tr>
+    {% for o in ozet %}
+    <tr><td><b>{{ o.garaj_adi }}</b></td><td>{{ o.bekleyen }}</td><td>{{ o.onaylanan }}</td><td>{{ o.kapatilan }}</td>
+        <td>{{ o.iptal }}</td><td>{{ o.musait_arac }}</td><td>{{ o.musait_sofor }}</td>
+        <td><a class="btn ikincil kucuk" href="{{ url_for('garaj_panel', garaj=o.garaj_id) }}">Garaj ekranı</a></td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<h2>Tüm Talepler</h2>
+{% set durum_select = true %}{% set garaj_select = true %}{% set garaj_listesi = ozet %}
+{% include "_filtre.html" %}
+<div class="tablo-kap">
+<table>
+  <tr><th>Talep No</th><th>Garaj</th><th>Talep Eden</th><th>Güzergâh</th><th>Gidiş</th><th>Araç / Şoför</th><th>Durum</th></tr>
+  {% for t in talepler %}
+  <tr>
+    <td><a href="{{ url_for('talep_detay', talep_id=t.talep_id) }}"><b>{{ t.talep_no }}</b></a></td>
+    <td>{{ t.garaj_adi }}</td><td>{{ t.talep_eden }}</td>
+    <td>{{ t.cikis_yeri }} → {{ t.varis_yeri }}</td><td>{{ t.gidis_zamani|tarih }}</td>
+    <td>{% if t.plaka %}{{ t.plaka }} · {{ t.sofor_adi }}{% else %}—{% endif %}</td>
+    <td><span class="durum {{ t.durum }}">{{ t.durum|durum_adi }}</span></td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="bos">Kayıt yok.</td></tr>{% endfor %}
+</table>
+</div>
+{% include "_sayfa.html" %}
+{% endblock %}

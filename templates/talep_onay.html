@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h1>Talep Onaylama · {{ t.talep_no }}</h1>
+<p class="alt-baslik">{{ t.garaj_adi }} garajındaki şoför ve araçlardan birini seçin. Talebin saatlerinde başka görevi olanlar
+   seçilemez (rezervasyon çakışma kontrolü). Onaydan sonra görev formu yazıcıya gönderilir.</p>
+
+<div class="kart">
+  <dl class="bilgi-liste">
+    <dt>Talep Eden</dt><dd>{{ t.talep_eden }} {% if t.birim_adi %}({{ t.birim_adi }}){% endif %}</dd>
+    <dt>Telefon</dt><dd>{{ t.iletisim_tel or '—' }}</dd>
+    <dt>Güzergâh</dt><dd>{{ t.cikis_yeri }} → {{ t.varis_yeri }}</dd>
+    <dt>Zaman</dt><dd>{{ t.gidis_zamani|tarih }} – {{ t.donus_zamani|tarih }}</dd>
+    <dt>Yolcu / Tip</dt><dd>{{ t.yolcu_sayisi }} kişi · {{ t.istenen_tip or 'Tip fark etmez' }}</dd>
+    {% set yl = yolcu_listesi(t.talep_id) %}{% if yl %}
+    <dt>Diğer Yolcular</dt><dd><ol class="yolcu-liste">{% for y in yl %}<li>{{ y.ad_soyad }} <span class="kucuk">({{ y.birim_adi }})</span></li>{% endfor %}</ol></dd>{% endif %}
+    <dt>Amaç</dt><dd>{{ t.amac }}</dd>
+  </dl>
+</div>
+
+<form method="post">{{ csrf_input() }}
+  <div class="iki-kolon">
+    <div class="kart">
+      <h2>1. Araç Seçin</h2>
+      <div class="secim-liste">
+        {% for a in araclar %}
+        <label>
+          <input type="radio" name="arac_id" value="{{ a.arac_id }}" data-ehliyet="{{ a.gerekli_ehliyet }}" required {{ 'disabled' if a.kapasite < t.yolcu_sayisi or a.cakisma }}>
+          <span><b>{{ a.plaka }}</b> · {{ a.marka }} {{ a.model }}
+            <div class="kucuk">{{ a.tip_adi }} · {{ a.kapasite }} kişi · {{ a.gerekli_ehliyet }} ehliyet · {{ a.km|sayi }} km
+              {% if a.cakisma %} · <b style="color:var(--kirmizi)">bu saatlerde dolu ({{ a.cakisma }})</b>
+              {% elif a.durum == 'GOREVDE' %} · <b style="color:var(--mavi)">başka saatte görevi var, bu saatler uygun</b>{% endif %}
+              {% if a.kapasite < t.yolcu_sayisi %} · <b style="color:var(--kirmizi)">kapasite yetersiz</b>{% endif %}
+              {% if a.tip_id == t.tip_id %} · <b style="color:var(--yesil)">istenen tip</b>{% endif %}</div></span>
+        </label>
+        {% else %}<p class="kucuk">Kullanılabilir araç yok (hepsi bakımda).</p>{% endfor %}
+      </div>
+    </div>
+    <div class="kart">
+      <h2>2. Şoför Seçin</h2>
+      <div class="secim-liste">
+        {% for s in soforler %}
+        <label><input type="radio" name="sofor_id" value="{{ s.sofor_id }}" required {{ 'disabled' if s.cakisma }}
+                      data-cakisma="{{ 1 if s.cakisma else '' }}" data-surebildigi="{{ s.surebildigi|join(',') }}">
+          <span><b>{{ s.ad_soyad }}</b><div class="kucuk">{{ s.ehliyet_sinifi }} sınıfı · {{ s.telefon or '' }}
+            <b class="ehliyet-uyari" style="color:var(--kirmizi);display:none"> · ehliyeti bu araca yetmez</b>
+            {% if s.cakisma %} · <b style="color:var(--kirmizi)">bu saatlerde görevde ({{ s.cakisma }})</b>
+            {% elif s.durum == 'GOREVDE' %} · <b style="color:var(--mavi)">başka saatte görevi var, bu saatler uygun</b>{% endif %}</div></span></label>
+        {% else %}<p class="kucuk">Kullanılabilir şoför yok (hepsi izinli).</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="kart" style="display:flex;gap:12px;align-items:flex-end">
+    <button class="btn yesil">Onayla ve Yazıcıya Gönder</button>
+    <a class="btn ikincil" href="{{ url_for('garaj_panel') }}">Vazgeç</a>
+  </div>
+</form>
+<script>
+// Seçilen aracı sürmeye ehliyeti yetmeyen şoförler seçilemez (sunucu da ayrıca kontrol eder)
+function ehliyetKontrol() {
+  const arac = document.querySelector('input[name=arac_id]:checked');
+  document.querySelectorAll('input[name=sofor_id]').forEach(r => {
+    const yetmez = arac && !r.dataset.surebildigi.split(',').includes(arac.value);
+    r.disabled = !!r.dataset.cakisma || yetmez;
+    if (yetmez && r.checked) r.checked = false;
+    r.closest('label').querySelector('.ehliyet-uyari').style.display = yetmez ? 'inline' : 'none';
+  });
+}
+document.querySelectorAll('input[name=arac_id]').forEach(r => r.addEventListener('change', ehliyetKontrol));
+ehliyetKontrol();
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block icerik %}
+{% set toplam = namespace(talep=0, bekleyen=0, onaylanan=0, kapatilan=0, iptal=0) %}
+{% for o in ozet %}
+  {% set toplam.bekleyen = toplam.bekleyen + o.bekleyen %}{% set toplam.onaylanan = toplam.onaylanan + o.onaylanan %}
+  {% set toplam.kapatilan = toplam.kapatilan + o.kapatilan %}{% set toplam.iptal = toplam.iptal + o.iptal %}
+{% endfor %}
+{% set masraf_toplam = masraflar|sum(attribute='toplam') %}
+<div class="baslik-satir">
+  <div>
+    <h1>Raporlar · {% if gid %}{% for g in garajlar if g.garaj_id == gid %}{{ g.garaj_adi }}{% endfor %}{% else %}Tüm Garajlar{% endif %}</h1>
+    <p class="alt-baslik" style="margin:0">Veriler <code>fn_garaj_ozet</code>, <code>fn_arac_kullanim</code> ve <code>fn_birim_talep_ozet</code> fonksiyonlarından gelir.</p>
+  </div>
+  {% if session.rol == 'ADMIN' %}
+  <form><select name="garaj" onchange="this.form.submit()">
+    <option value="">Tüm garajlar</option>
+    {% for g in garajlar %}<option value="{{ g.garaj_id }}" {{ 'selected' if g.garaj_id == gid }}>{{ g.garaj_adi }}</option>{% endfor %}
+  </select></form>
+  {% endif %}
+</div>
+
+<div class="istatistik">
+  <div class="ist"><div class="d">{{ toplam.bekleyen }}</div><div class="e">Garajda bekleyen</div></div>
+  <div class="ist"><div class="d">{{ toplam.onaylanan }}</div><div class="e">Görevde (onaylı)</div></div>
+  <div class="ist"><div class="d">{{ toplam.kapatilan }}</div><div class="e">Tamamlanan görev</div></div>
+  <div class="ist"><div class="d">{{ masraf_toplam|para }}</div><div class="e">Görev masrafı</div></div>
+  <div class="ist"><div class="d">{{ bakim.toplam|para }}</div><div class="e">Bakım gideri ({{ bakim.adet }} bakım)</div></div>
+</div>
+
+<div class="iki-kolon">
+  <div class="kart">
+    <h2>Aylık talep sayısı <span class="kucuk">(son 6 ay)</span></h2>
+    {% set ust = [aylik|map(attribute='n')|max, 1]|max %}
+    <div class="sutun-grafik" role="img" aria-label="Aylık talep sayısı sütun grafiği">
+      {% for a in aylik %}
+      <div class="sutun" title="{{ a.etiket }}: {{ a.n }} talep">
+        <span class="deger">{{ a.n if a.n else '' }}</span>
+        <div class="cubuk" style="height: {{ (a.n / ust * 100)|round(1) }}%"></div>
+        <span class="etiket">{{ a.etiket }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="kart">
+    <h2>Birimlere göre talepler</h2>
+    {% set ust = [birimler|map(attribute='toplam')|max if birimler else 0, 1]|max %}
+    <div class="yatay-grafik">
+      {% for b in birimler %}
+      <div class="satir" title="{{ b.birim_adi }}: {{ b.toplam }} talep, {{ b.onaylanan }} araç atandı, {{ b.iptal }} iptal">
+        <span class="ad">{{ b.birim_adi }}</span>
+        <div class="iz"><div class="cubuk" style="width: {{ (b.toplam / ust * 100)|round(1) }}%"></div></div>
+        <span class="deger">{{ b.toplam }}</span>
+      </div>
+      {% else %}<p class="kucuk">Talep yok.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="iki-kolon">
+  <div class="kart">
+    <h2>Araçlara göre yapılan km <span class="kucuk">(kapanan görevler)</span></h2>
+    {% set ust = [araclar|map(attribute='toplam_km')|max if araclar else 0, 1]|max %}
+    <div class="yatay-grafik">
+      {% for a in araclar|sort(attribute='toplam_km', reverse=true) %}{% if loop.index <= 10 %}
+      <div class="satir" title="{{ a.plaka }} ({{ a.arac }}): {{ a.toplam_km|sayi }} km, {{ a.gorev_sayisi }} görev">
+        <span class="ad">{{ a.plaka }}</span>
+        <div class="iz"><div class="cubuk" style="width: {{ (a.toplam_km / ust * 100)|round(1) }}%"></div></div>
+        <span class="deger">{{ a.toplam_km|sayi }}</span>
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </div>
+  <div class="kart">
+    <h2>Masraf türleri</h2>
+    {% set ust = [masraflar|map(attribute='toplam')|max if masraflar else 0, 1]|max %}
+    <div class="yatay-grafik">
+      {% for m in masraflar %}
+      <div class="satir" title="{{ MASRAF_TURLERI[m.tur] }}: {{ m.toplam|para }} ({{ m.adet }} kayıt{% if m.litre %}, {{ m.litre }} L{% endif %})">
+        <span class="ad">{{ MASRAF_TURLERI[m.tur] }}</span>
+        <div class="iz"><div class="cubuk" style="width: {{ (m.toplam / ust * 100)|round(1) }}%"></div></div>
+        <span class="deger">{{ m.toplam|para }}</span>
+      </div>
+      {% else %}<p class="kucuk">Masraf kaydı yok.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="kart">
+  <h2>Araç kullanım ve bakım durumu</h2>
+  <div class="tablo-kap">
+  <table>
+    <tr><th>Plaka</th><th>Araç</th><th>Garaj</th><th>Durum</th><th>Görev</th><th>Yapılan km</th><th>Görev masrafı</th><th>Bakım gideri</th><th>Bakıma kalan</th></tr>
+    {% for a in araclar %}
+    <tr>
+      <td><b>{{ a.plaka }}</b></td><td>{{ a.arac }}</td><td>{{ a.garaj_adi }}</td>
+      <td><span class="durum {{ a.durum }}">{{ a.durum|durum_adi }}</span></td>
+      <td>{{ a.gorev_sayisi }}</td><td>{{ a.toplam_km|sayi }} km</td>
+      <td>{{ a.masraf|para }}</td><td>{{ a.bakim_masraf|para }}</td>
+      <td>{% if a.bakima_kalan_km <= 0 %}<b class="uyari-yazi">bakım zamanı geçti</b>
+          {% elif a.bakima_kalan_km < 3000 %}<b class="uyari-yazi">{{ a.bakima_kalan_km|sayi }} km</b>
+          {% else %}{{ a.bakima_kalan_km|sayi }} km{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</div>
+{% endblock %}

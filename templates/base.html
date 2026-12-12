@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block baslik %}Araç Talep Sistemi{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    /* Tema sayfa çizilmeden uygulanır: kayıtlı seçim, yoksa işletim sisteminin tercihi */
+    (function () {
+      var t = localStorage.getItem("tema") || (matchMedia("(prefers-color-scheme: dark)").matches ? "koyu" : "acik");
+      document.documentElement.setAttribute("data-tema", t);
+    })();
+    function temaDegistir() {
+      var yeni = document.documentElement.getAttribute("data-tema") === "koyu" ? "acik" : "koyu";
+      document.documentElement.setAttribute("data-tema", yeni);
+      localStorage.setItem("tema", yeni);
+      temaYazisi();
+    }
+    function temaYazisi() {
+      var koyu = document.documentElement.getAttribute("data-tema") === "koyu";
+      document.querySelectorAll(".tema-dugme").forEach(function (b) { b.textContent = koyu ? "Açık mod" : "Koyu mod"; });
+    }
+    document.addEventListener("DOMContentLoaded", temaYazisi);
+  </script>
+</head>
+<body class="{{ 'yanli' if session.uid }}">
+{% if session.uid %}
+<aside class="yan">
+  <a class="logo" href="{{ url_for('ana_sayfa') }}">Araç Talep Sistemi<small>Garaj ve şoför yönetimi</small></a>
+  <nav class="menu">
+    {% set yol = request.path %}
+    {% if session.rol in ('TALEP',) %}
+      <a href="{{ url_for('talep_listesi') }}" class="{{ 'aktif' if yol == '/talepler' }}">Taleplerim</a>
+      <a href="{{ url_for('talep_yeni') }}" class="{{ 'aktif' if yol == '/talep/yeni' }}">+ Yeni Talep</a>
+    {% endif %}
+    {% if session.rol == 'AMIR' %}
+      <a href="{{ url_for('amir_panel') }}" class="{{ 'aktif' if yol.startswith('/amir') }}">Birim Talepleri</a>
+    {% endif %}
+    {% if session.rol == 'GARAJ' %}
+      <a href="{{ url_for('garaj_panel') }}" class="{{ 'aktif' if yol.startswith('/garaj') }}">Şoför Yönlendirme</a>
+      <a href="{{ url_for('rutin_talepler') }}" class="{{ 'aktif' if yol.startswith('/rutin') }}">Rutin Talepler</a>
+      <a href="{{ url_for('arac_istatistik') }}" class="{{ 'aktif' if yol == '/istatistik/arac' }}">Araç İstatistikleri</a>
+      <a href="{{ url_for('sofor_istatistik') }}" class="{{ 'aktif' if yol == '/istatistik/sofor' }}">Şoför İstatistikleri</a>
+      <a href="{{ url_for('rapor') }}" class="{{ 'aktif' if yol == '/rapor' }}">Raporlar</a>
+    {% endif %}
+    {% if session.rol == 'SOFOR' %}
+      <a href="{{ url_for('sofor_panel') }}" class="{{ 'aktif' if yol.startswith('/sofor') }}">Görevlerim</a>
+    {% endif %}
+    {% if session.rol == 'ADMIN' %}
+      <a href="{{ url_for('admin_panel') }}" class="{{ 'aktif' if yol == '/admin' }}">Genel Bakış</a>
+      <a href="{{ url_for('garaj_panel') }}" class="{{ 'aktif' if yol.startswith('/garaj') }}">Garaj Ekranı</a>
+      <a href="{{ url_for('rutin_talepler') }}" class="{{ 'aktif' if yol.startswith('/rutin') }}">Rutin Talepler</a>
+      <a href="{{ url_for('arac_istatistik') }}" class="{{ 'aktif' if yol == '/istatistik/arac' }}">Araç İstatistikleri</a>
+      <a href="{{ url_for('sofor_istatistik') }}" class="{{ 'aktif' if yol == '/istatistik/sofor' }}">Şoför İstatistikleri</a>
+      <a href="{{ url_for('amir_panel') }}" class="{{ 'aktif' if yol.startswith('/amir') }}">Amir Onayları</a>
+      <a href="{{ url_for('rapor') }}" class="{{ 'aktif' if yol == '/rapor' }}">Raporlar</a>
+      <div class="menu-grup">Yönetim</div>
+      <a href="{{ url_for('admin_liste', ad='kullanici') }}" class="{{ 'aktif' if '/kullanici' in yol }}">Kullanıcılar</a>
+      <a href="{{ url_for('admin_liste', ad='arac') }}" class="{{ 'aktif' if yol.startswith('/admin/arac') and 'tipi' not in yol }}">Araçlar</a>
+      <a href="{{ url_for('admin_liste', ad='sofor') }}" class="{{ 'aktif' if yol.startswith('/admin/sofor') }}">Şoförler</a>
+      <a href="{{ url_for('denetim') }}" class="{{ 'aktif' if yol == '/admin/denetim' }}">Denetim Kaydı</a>
+      <div class="menu-grup">Tanımlar</div>
+      <a href="{{ url_for('admin_liste', ad='garaj') }}" class="{{ 'aktif' if yol.startswith('/admin/garaj') }}">Garajlar</a>
+      <a href="{{ url_for('admin_liste', ad='birim') }}" class="{{ 'aktif' if yol.startswith('/admin/birim') }}">Birimler</a>
+      <a href="{{ url_for('admin_liste', ad='arac_tipi') }}" class="{{ 'aktif' if yol.startswith('/admin/arac_tipi') }}">Araç Tipleri</a>
+      <a href="{{ url_for('admin_liste', ad='masraf') }}" class="{{ 'aktif' if yol.startswith('/admin/masraf') }}">Masraflar</a>
+      <a href="{{ url_for('admin_liste', ad='bakim') }}" class="{{ 'aktif' if yol.startswith('/admin/bakim') }}">Bakım Kayıtları</a>
+    {% endif %}
+    <div class="menu-grup">Hesap</div>
+    <a href="{{ url_for('bildirimler') }}" class="{{ 'aktif' if yol.startswith('/bildirim') }}">Bildirimler{% if okunmamis %} <span class="zil-sayi">{{ okunmamis }}</span>{% endif %}</a>
+    <a href="{{ url_for('sifre_degistir') }}" class="{{ 'aktif' if yol == '/sifre' }}">Şifre Değiştir</a>
+    <button type="button" class="menu-btn tema-dugme" onclick="temaDegistir()">Koyu mod</button>
+    <a href="{{ url_for('cikis') }}">Çıkış</a>
+  </nav>
+  <div class="kim">
+    <b>{{ session.ad }}</b>
+    {% if session.garaj_adi %}<span>{{ session.garaj_adi }}</span>{% endif %}
+    <span class="rozet-rol">{{ session.rol }}</span>
+  </div>
+</aside>
+{% else %}
+<button type="button" class="tema-kose tema-dugme" onclick="temaDegistir()">Koyu mod</button>
+{% endif %}
+{% block govde %}
+<main>
+  {% with mesajlar = get_flashed_messages(with_categories=true) %}
+    {% for tur, m in mesajlar %}<div class="mesaj {{ tur }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block icerik %}{% endblock %}
+</main>
+{% endblock %}
+</body>
+</html>

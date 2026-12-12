@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block icerik %}
+<h1>Görevlerim</h1>
+<p class="alt-baslik">Size atanan araç görevleri. Yola çıkarken ve dönüşte km bilgisini girin; yakıt ve diğer masrafları görev detayından ekleyin.</p>
+<div class="tablo-kap">
+<table>
+  <tr><th>Talep No</th><th>Güzergâh</th><th>Gidiş</th><th>Dönüş</th><th>Araç</th><th>Yolcu</th><th>Durum</th><th></th></tr>
+  {% for t in gorevler %}
+  <tr>
+    <td><a href="{{ url_for('talep_detay', talep_id=t.talep_id) }}"><b>{{ t.talep_no }}</b></a></td>
+    <td>{{ t.cikis_yeri }} → {{ t.varis_yeri }}<div class="kucuk">{{ t.talep_eden }} · {{ t.amac }}</div></td>
+    <td>{{ t.gidis_zamani|tarih }}</td>
+    <td>{{ t.donus_zamani|tarih }}</td>
+    <td>{{ t.plaka }}<div class="kucuk">{{ t.arac_bilgi }}</div></td>
+    <td>{{ t.yolcu_sayisi }}</td>
+    <td><span class="durum {{ t.durum }}">{{ t.durum|durum_adi }}</span>
+        {% if t.durum == 'ONAYLANDI' and t.yola_cikis %}<div><span class="durum YOLDA">Yolda</span></div>{% endif %}</td>
+    <td class="satir-islem">
+      {% if t.durum == 'ONAYLANDI' and not t.yola_cikis %}
+        <form method="post" action="{{ url_for('gorev_basla', talep_id=t.talep_id) }}">{{ csrf_input() }}
+          <span class="kucuk">Çıkış KM: <b>{{ t.cikis_km }}</b></span>
+          <button class="btn yesil kucuk">Yola çıktım</button></form>
+      {% elif t.durum == 'ONAYLANDI' %}
+        <a class="btn kucuk" href="{{ url_for('gorev_bitir', talep_id=t.talep_id) }}">Döndüm</a>
+      {% endif %}
+      <a class="btn ikincil kucuk" href="{{ url_for('talep_detay', talep_id=t.talep_id) }}">Masraf</a>
+      <a class="btn ikincil kucuk" target="_blank" href="{{ url_for('yazdir', talep_id=t.talep_id) }}">Form</a>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="bos">Size atanmış görev yok.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="baslik-satir">
+  <div>
+    <h1>{% for gr in garajlar if gr.garaj_id == gid %}{{ gr.garaj_adi }}{% endfor %} · Şoför İstatistikleri</h1>
+    <p class="alt-baslik" style="margin:0">Şoförlerin görev sayıları, yaptıkları km ve güncel durumları.</p>
+  </div>
+  {% if session.rol == 'ADMIN' %}
+  <form><select name="garaj" onchange="this.form.submit()">
+    {% for gr in garajlar %}<option value="{{ gr.garaj_id }}" {{ 'selected' if gr.garaj_id == gid }}>{{ gr.garaj_adi }}</option>{% endfor %}
+  </select></form>
+  {% endif %}
+</div>
+<div class="istatistik">
+  <div class="ist"><div class="d">{{ soforler|length }}</div><div class="e">Toplam şoför</div></div>
+  <div class="ist"><div class="d">{{ soforler|selectattr('durum', 'equalto', 'MUSAIT')|list|length }}</div><div class="e">Müsait</div></div>
+  <div class="ist"><div class="d">{{ soforler|selectattr('durum', 'equalto', 'GOREVDE')|list|length }}</div><div class="e">Görevde</div></div>
+  <div class="ist"><div class="d">{{ soforler|selectattr('durum', 'equalto', 'IZINLI')|list|length }}</div><div class="e">İzinli</div></div>
+  <div class="ist"><div class="d">{{ soforler|sum(attribute='gorev_sayisi') }}</div><div class="e">Toplam görev</div></div>
+  <div class="ist"><div class="d">{{ soforler|sum(attribute='toplam_km')|sayi }}</div><div class="e">Toplam km</div></div>
+</div>
+<div class="kart" style="padding:0">
+  <table>
+    <thead><tr><th>Şoför</th><th>Ehliyet</th><th>Durum</th><th>Görev</th><th>Tamamlanan</th><th>Yapılan km</th><th>Son görev</th></tr></thead>
+    <tbody>
+    {% for s in soforler %}<tr>
+      <td><b>{{ s.ad_soyad }}</b><div class="kucuk">{{ s.telefon or '' }}</div></td>
+      <td>{{ s.ehliyet_sinifi }} sınıfı</td>
+      <td><span class="durum {{ s.durum }}">{{ s.durum|durum_adi }}</span>
+        {% if s.aktif_talep %}<div class="kucuk">Talep {{ s.aktif_talep }}</div>{% endif %}</td>
+      <td>{{ s.gorev_sayisi }}</td>
+      <td>{{ s.tamamlanan }}</td>
+      <td>{{ s.toplam_km|sayi }}</td>
+      <td>{{ s.son_gorev|tarih if s.son_gorev else '-' }}</td></tr>
+    {% else %}<tr><td colspan="7" class="bos">Bu garajda şoför yok.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

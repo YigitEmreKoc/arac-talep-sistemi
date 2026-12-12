@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block baslik %}Giriş · Araç Talep Sistemi{% endblock %}
+{% block govde %}
+<div class="giris-zemin">
+  <section class="giris-sol">
+    <h1>Araç Talep ve<br>Şoför Yönlendirme Sistemi</h1>
+    <p>Birimlerden gelen araç talepleri ilgili garaja iletilir; garaj yetkilisi müsait şoför ve aracı atayarak
+       talebi onaylar ve görev formunu yazıcıya gönderir.</p>
+    <div class="garaj-liste">
+      <div><span>●</span> BALGAT GARAJ</div>
+      <div><span>●</span> MİTHATPAŞA</div>
+      <div><span>●</span> BATIKENT</div>
+    </div>
+  </section>
+  <section class="giris-sag">
+    <form class="giris-kutu" method="post" autocomplete="off">{{ csrf_input() }}
+      <h2>Giriş Yap</h2>
+      <p class="alt-baslik">Kullanıcı adı ve şifrenizle oturum açın.</p>
+      {% with mesajlar = get_flashed_messages(with_categories=true) %}
+        {% for tur, m in mesajlar %}<div class="mesaj {{ tur }}">{{ m }}</div>{% endfor %}
+      {% endwith %}
+      <div class="alan">
+        <label for="kullanici_adi">Kullanıcı Adı</label>
+        <input id="kullanici_adi" name="kullanici_adi" value="{{ kadi or '' }}" required autofocus>
+      </div>
+      <div class="alan">
+        <label for="sifre">Şifre</label>
+        <input id="sifre" name="sifre" type="password" required>
+      </div>
+      <div class="alan">
+        <label for="captcha">Robot Doğrulaması</label>
+        <div class="captcha-satir">
+          <img id="captcha-img" src="{{ url_for('captcha_svg') }}" width="180" height="56" alt="Doğrulama kodu">
+          <button type="button" class="yenile" title="Yeni kod" onclick="yeniKod()">Yenile</button>
+        </div>
+        <input id="captcha" name="captcha" placeholder="Resimdeki 5 karakter" maxlength="5" required
+               style="text-transform:uppercase">
+      </div>
+      <button class="btn" style="width:100%;justify-content:center;padding:12px">Giriş</button>
+      <div class="deneme">
+        <b>Deneme hesapları</b> (şifre: <code>Sifre123</code>)<br>
+        Admin: <code>admin</code> · Garaj: <code>balgat</code>, <code>mithatpasa</code>, <code>batikent</code><br>
+        Birim amiri: <code>amir1</code> … <code>amir4</code><br>
+        Talep: <code>personel1</code> … <code>personel10</code> · Şoför: <code>sofor1</code> … <code>sofor45</code>
+      </div>
+    </form>
+  </section>
+</div>
+<script>
+  // Yeni kod: sunucu oturumdaki kodu yeniler ve yeni resmi döndürür
+  function yeniKod() {
+    document.getElementById('captcha-img').src = '{{ url_for("captcha_svg") }}?yeni=1&t=' + Date.now();
+    document.getElementById('captcha').value = '';
+  }
+</script>
+{% endblock %}

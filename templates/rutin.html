@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="baslik-satir">
+  <div>
+    <h1>{% for gr in garajlar if gr.garaj_id == gid %}{{ gr.garaj_adi }}{% endfor %} · Rutin Talepler</h1>
+    <p class="alt-baslik" style="margin:0">Tarih aralığındaki her gün aynı saatte tekrarlanan seferler. Her gün için ayrı bir talep oluşturulur; araç ve şoför her sefer için Şoför Yönlendirme ekranından atanır.</p>
+  </div>
+  {% if session.rol == 'ADMIN' %}
+  <form><select name="garaj" onchange="this.form.submit()">
+    {% for gr in garajlar %}<option value="{{ gr.garaj_id }}" {{ 'selected' if gr.garaj_id == gid }}>{{ gr.garaj_adi }}</option>{% endfor %}
+  </select></form>
+  {% endif %}
+</div>
+
+<form method="post" class="kart">{{ csrf_input() }}
+  <h2>Yeni rutin talep</h2>
+  <div class="form-izgara">
+    <div><label>Çıkış yeri</label><input name="cikis_yeri" maxlength="150" required value="{{ f.cikis_yeri or '' }}" placeholder="Ör. Balgat Garajı"></div>
+    <div><label>Varış yeri</label><input name="varis_yeri" maxlength="150" required value="{{ f.varis_yeri or '' }}" placeholder="Ör. Genel Müdürlük"></div>
+    <div><label>Başlangıç tarihi</label><input type="date" name="baslangic" required value="{{ f.baslangic or bugun }}" min="{{ bugun }}"></div>
+    <div><label>Bitiş tarihi</label><input type="date" name="bitis" required value="{{ f.bitis or ay_sonra }}" min="{{ bugun }}"></div>
+    <div><label>Gidiş saati</label><input type="time" name="gidis_saati" required value="{{ f.gidis_saati or '08:00' }}"></div>
+    <div><label>Dönüş saati <span class="kucuk">(isteğe bağlı)</span></label><input type="time" name="donus_saati" value="{{ f.donus_saati or '' }}"></div>
+    <div><label>Araç tipi</label>
+      <select name="tip_id"><option value="">Fark etmez</option>
+        {% for a in tipler %}<option value="{{ a.tip_id }}" {{ 'selected' if f.tip_id == a.tip_id|string }}>{{ a.tip_adi }} ({{ a.kapasite }} kişi)</option>{% endfor %}
+      </select></div>
+    <div><label>Yolcu sayısı</label><input type="number" name="yolcu_sayisi" min="1" max="80" value="{{ f.yolcu_sayisi or 1 }}"></div>
+    <div class="tam"><label>Kullanım amacı</label><input name="amac" maxlength="300" required value="{{ f.amac or '' }}" placeholder="Ör. Personel servisi"></div>
+  </div>
+  <div style="margin-top:16px"><button class="btn">Rutin talebi oluştur</button></div>
+</form>
+
+<div class="tablo-kap">
+<table>
+  <tr><th>Güzergâh</th><th>Saat</th><th>Tarih aralığı</th><th>Talepler</th><th>Sıradaki</th><th>Durum</th><th></th></tr>
+  {% for r in rutinler %}
+  <tr>
+    <td><b>{{ r.cikis_yeri }} → {{ r.varis_yeri }}</b><div class="kucuk">{{ r.amac }} · {{ r.yolcu_sayisi }} kişi{% if r.tip_adi %} · {{ r.tip_adi }}{% endif %}</div></td>
+    <td>{{ r.gidis_saati.strftime('%H:%M') }}{% if r.donus_saati %}–{{ r.donus_saati.strftime('%H:%M') }}{% endif %}</td>
+    <td>{{ r.baslangic.strftime('%d.%m.%Y') }} – {{ r.bitis.strftime('%d.%m.%Y') }}</td>
+    <td>{{ r.toplam }}<div class="kucuk">{{ r.bekleyen }} bekliyor · {{ r.atanan }} atandı</div></td>
+    <td>{{ r.siradaki|tarih if r.siradaki else '—' }}</td>
+    <td>{% if r.aktif %}<span class="durum MUSAIT">Aktif</span>{% else %}<span class="durum BAKIMDA">Durduruldu</span>{% endif %}</td>
+    <td>{% if r.aktif %}<form method="post" action="{{ url_for('rutin_durdur', rutin_id=r.rutin_id) }}" onsubmit="return confirm('Rutin talep durdurulsun mu? Araç atanmamış talepleri iptal edilir.')">{{ csrf_input() }}<button class="btn ikincil kucuk">Durdur</button></form>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="bos">Henüz rutin talep yok.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

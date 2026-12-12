@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block icerik %}
+<div class="baslik-satir">
+  <div>
+    <h1>Bildirimler</h1>
+    <p class="alt-baslik" style="margin:0">Taleplerinizdeki gelişmeler (<code>trg_talep_bildirim</code> trigger'ı üretir).</p>
+  </div>
+  {% if okunmamis %}
+  <form method="post" action="{{ url_for('bildirim_hepsi_okundu') }}">{{ csrf_input() }}
+    <button class="btn ikincil">Tümünü okundu işaretle</button></form>
+  {% endif %}
+</div>
+<div class="tablo-kap">
+<table>
+  {% for b in kayitlar %}
+  <tr class="{{ '' if b.okundu else 'okunmadi' }}">
+    <td style="width:24px">{{ '' if b.okundu else '●' }}</td>
+    <td><a href="{{ url_for('bildirim_ac', bildirim_id=b.bildirim_id) }}">{{ b.mesaj }}</a></td>
+    <td class="kucuk" style="white-space:nowrap">{{ b.zaman|tarih }}</td>
+  </tr>
+  {% else %}<tr><td class="bos">Bildiriminiz yok.</td></tr>{% endfor %}
+</table>
+</div>
+{% include "_sayfa.html" %}
+{% endblock %}

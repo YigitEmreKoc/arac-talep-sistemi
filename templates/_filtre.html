@@ -1,0 +1,29 @@
+{# Ortak gelişmiş arama: metin + tarih aralığı (+ durum / garaj) + CSV dışa aktarma #}
+<form class="filtre">
+  {% if durum_select %}
+  <div><label>Durum</label>
+    <select name="durum">
+      <option value="">Tüm durumlar</option>
+      {% for k, ad in DURUMLAR.items() %}<option value="{{ k }}" {{ 'selected' if f.durum == k }}>{{ ad }}</option>{% endfor %}
+    </select></div>
+  {% else %}
+  <input type="hidden" name="durum" value="{{ f.durum }}">
+  {% endif %}
+  {% if garaj_select %}
+  <div><label>Garaj</label>
+    <select name="gf">
+      <option value="">Tüm garajlar</option>
+      {% for gr in garaj_listesi %}<option value="{{ gr.garaj_id }}" {{ 'selected' if f.gf == gr.garaj_id|string }}>{{ gr.garaj_adi }}</option>{% endfor %}
+    </select></div>
+  {% endif %}
+  <div class="genis"><label>Arama</label>
+    <input name="q" value="{{ f.q }}" placeholder="Talep no, personel, birim, yer, plaka, şoför..."></div>
+  <div><label>Gidiş (başlangıç)</label><input type="date" name="bas" value="{{ f.bas }}"></div>
+  <div><label>Gidiş (bitiş)</label><input type="date" name="bit" value="{{ f.bit }}"></div>
+  <div class="filtre-btn">
+    <button class="btn ikincil">Ara</button>
+    <a class="btn ikincil" href="?durum={{ f.durum }}">Temizle</a>
+    <a class="btn yesil" href="{{ url_for('talep_csv', q=f.q, durum=f.durum, bas=f.bas, bit=f.bit, gf=csv_gf or f.gf) }}"
+       title="Excel ile açılabilen CSV dosyası">Excel (CSV)</a>
+  </div>
+</form>
